@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -eu
 cd -- "$(dirname -- "$0")/.."
-sfml_dir="${SFML_DIR:-$PWD/../.deps/sfml-3.1.0}"
+sfml_dir="${SFML_DIR:-$PWD/../.deps/sfml-3.0.2}"
 if [[ ! -f "$sfml_dir/include/SFML/Graphics.hpp" ]]; then
-    echo "Cần SFML 3.1.0. Đặt SFML_DIR trỏ đến thư mục chứa include/ và lib/." >&2
+    echo "Cần SFML 3.0.2. Đặt SFML_DIR trỏ đến thư mục chứa include/ và lib/." >&2
     exit 1
 fi
 binary=$(mktemp)

@@ -22,7 +22,7 @@ bool overlaps(sf::Vector2f from, sf::Vector2f to, sf::Vector2i cell) {
 }
 
 RollingBoss::RollingBoss(sf::IntRect playableArea, unsigned seed)
-    : Boss(config::BOSS_MAX_HEALTH, config::BOSS_ENRAGED_HEALTH),
+    : Boss(config::BOSS_MAX_HEALTH, config::BOSS_ENRAGED_THRESHOLD),
       m_playableArea(playableArea), m_random(seed) {
     if (playableArea.size.x < config::BOSS_SIZE || playableArea.size.y < config::BOSS_SIZE)
         throw std::invalid_argument("Boss does not fit inside playable area");
@@ -36,7 +36,7 @@ bool RollingBoss::teleport(const std::vector<sf::Vector2i>& snakeCells,
         for (int x = m_playableArea.position.x; x <= end.x - config::BOSS_SIZE; ++x) {
             const sf::Vector2i cell{x, y};
             if (m_hasPosition && m_gridPosition == sf::Vector2f(cell)) continue;
-            auto nearSnake = [&](auto part) { return cellDistance(cell, part) < config::BOSS_SAFE_DISTANCE; };
+            auto nearSnake = [&](auto part) { return cellDistance(cell, part) < config::BOSS_TELEPORT_SAFE_RADIUS; };
             auto coversApple = [&](auto apple) { return cellDistance(cell, apple) == 0; };
             if (std::none_of(snakeCells.begin(), snakeCells.end(), nearSnake) &&
                 std::none_of(appleCells.begin(), appleCells.end(), coversApple))
@@ -66,32 +66,37 @@ void RollingBoss::startWarning() {
     for (auto direction : choices) {
         if (distance(direction) > 0) { m_direction = direction; break; }
     }
-    m_remainingDistance = std::min(distance(m_direction), config::BOSS_ROLL_DISTANCE);
+    m_remainingDistance = std::min<float>(distance(m_direction), config::BOSS_ROLL_DISTANCE);
     m_warningElapsed = 0;
     m_state = BossState::WARNING;
 }
 
-BossEvents RollingBoss::update(float gameDeltaTime, const std::vector<sf::Vector2i>& snakeCells,
-                               const std::vector<sf::Vector2i>& appleCells) {
-    BossEvents events;
-    if (!isAlive() || !std::isfinite(gameDeltaTime) || gameDeltaTime <= 0) return events;
+void RollingBoss::setOccupiedCells(const std::vector<sf::Vector2i>& snakeCells,
+                                  const std::vector<sf::Vector2i>& appleCells) {
+    m_snakeCells = snakeCells;
+    m_appleCells = appleCells;
+}
+
+void RollingBoss::update(float gameDeltaTime) {
+    m_events = {};
+    if (!isAlive() || !std::isfinite(gameDeltaTime) || gameDeltaTime <= 0) return;
     float remaining = gameDeltaTime;
     while (remaining > 0) {
         if (m_state == BossState::TELEPORT) {
-            if (!teleport(snakeCells, appleCells)) {
-                for (auto cell : snakeCells)
-                    if (occupiesCell(cell)) events.hasSnakeContact = true;
+            if (!teleport(m_snakeCells, m_appleCells)) {
+                for (auto cell : m_snakeCells)
+                    if (occupiesCell(cell)) m_events.hasSnakeContact = true;
                 m_flashTime = std::max(0.f, m_flashTime - remaining);
                 m_teleportTime = std::max(0.f, m_teleportTime - remaining);
                 break;
             }
             startWarning();
-            events.hasTeleported = events.hasStartedWarning = true;
+            m_events.hasTeleported = m_events.hasStartedWarning = true;
         }
         const auto previous = m_gridPosition;
         float step;
         if (m_state == BossState::WARNING) {
-            const float duration = isEnraged() ? config::BOSS_ENRAGED_WARNING_TIME : config::BOSS_WARNING_TIME;
+            const float duration = isEnraged() ? config::BOSS_ENRAGED_WARNING_DURATION : config::BOSS_WARNING_DURATION;
             const float needed = std::max(0.f, duration - m_warningElapsed);
             step = std::min(remaining, needed);
             m_warningElapsed += step;
@@ -109,13 +114,13 @@ BossEvents RollingBoss::update(float gameDeltaTime, const std::vector<sf::Vector
                 m_state = BossState::TELEPORT;
             }
         }
-        for (auto cell : snakeCells)
-            if (overlaps(previous, m_gridPosition, cell)) events.hasSnakeContact = true;
+        for (auto cell : m_snakeCells)
+            if (overlaps(previous, m_gridPosition, cell)) m_events.hasSnakeContact = true;
         m_flashTime = std::max(0.f, m_flashTime - step);
         m_teleportTime = std::max(0.f, m_teleportTime - step);
         remaining -= step;
     }
-    return events;
+    return;
 }
 
 bool RollingBoss::occupiesCell(sf::Vector2i cell) const {

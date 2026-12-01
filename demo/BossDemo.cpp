@@ -25,7 +25,7 @@ int main() {
             }
         }
         if (!window.isOpen()) break;
-        boss.update(std::min(clock.restart().asSeconds(), 0.1f), {}, {});
+        boss.update(std::min(clock.restart().asSeconds(), 0.1f));
         if (displayedHealth != boss.getHealth()) {
             displayedHealth = boss.getHealth();
             window.setTitle("Rolling Boss | HP " + std::to_string(displayedHealth) +

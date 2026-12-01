@@ -3,6 +3,10 @@
 #include <SFML/Graphics.hpp>
 #include <cmath>
 
+void RollingBoss::render(sf::RenderWindow& window) const {
+    render(window, {}, config::TILE_SIZE);
+}
+
 void RollingBoss::render(sf::RenderTarget& target, sf::Vector2f boardOrigin, float tileSize) const {
     if (!isAlive() || !m_hasPosition || tileSize <= 0) return;
     const float radius = tileSize * config::BOSS_SIZE / 2.f;

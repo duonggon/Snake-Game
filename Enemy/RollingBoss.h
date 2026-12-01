@@ -19,8 +19,12 @@ class RollingBoss final : public Boss {
 public:
     // playableArea tính theo ô và đã loại tường viền.
     explicit RollingBoss(sf::IntRect playableArea, unsigned seed = std::random_device{}());
-    BossEvents update(float gameDeltaTime, const std::vector<sf::Vector2i>& snakeCells,
-                      const std::vector<sf::Vector2i>& appleCells);
+    // Sao chép các ô trước update để dữ liệu vẫn hợp lệ khi rắn di chuyển.
+    void setOccupiedCells(const std::vector<sf::Vector2i>& snakeCells,
+                          const std::vector<sf::Vector2i>& appleCells);
+    void update(float gameDeltaTime) override;
+    const BossEvents& getEvents() const { return m_events; }
+    void render(sf::RenderWindow& window) const override;
     void takeDamage(int damage) override;
     void render(sf::RenderTarget& target, sf::Vector2f boardOrigin, float tileSize) const;
 
@@ -34,6 +38,8 @@ private:
     bool teleport(const std::vector<sf::Vector2i>& snakeCells,
                   const std::vector<sf::Vector2i>& appleCells);
     void startWarning();
+    std::vector<sf::Vector2i> m_snakeCells, m_appleCells;
+    BossEvents m_events;
     sf::IntRect m_playableArea;
     std::mt19937 m_random;
     BossState m_state = BossState::TELEPORT;

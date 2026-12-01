@@ -1,7 +1,8 @@
 #pragma once
+#include "../Core/Entity.h"
 
 // Lớp cơ sở quản lý máu. Các thông số được truyền từ cấu hình của game.
-class Boss {
+class Boss : public Entity {
 public:
     virtual ~Boss() = default;
 
