@@ -48,7 +48,7 @@ private:
     sf::Vector2i m_direction{};
     float m_warningElapsed = 0;
     float m_remainingDistance = 0;
-    float m_rotation = 0;
+    float m_crawlDistance = 0; // Vị trí trong chu kỳ hai bước, tính bằng ô.
     float m_flashTime = 0;
     float m_teleportTime = 0;
 };

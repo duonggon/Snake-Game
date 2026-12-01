@@ -149,9 +149,14 @@ void Game::update(float realDeltaTime) {
             updateTitle();
         }
     } else if (m_state == GameState::BOSS_FIGHT) {
+        // Đầu rắn có thể vừa bước vào ô Boss ngay trước lúc Boss dịch chuyển.
+        const bool headTouchesBoss = m_boss->occupiesCell(m_debugSnakeCells.front());
         m_boss->setOccupiedCells(m_debugSnakeCells, m_debugAppleCells);
         m_boss->update(gameDeltaTime);
-        const bool contact = m_boss->getEvents().hasSnakeContact;
+        const bool contact = headTouchesBoss || m_boss->getEvents().hasSnakeContact;
+        // Mỗi lần tiếp xúc chỉ mất một đốt đuôi; giữ đầu để rắn tiếp tục di chuyển.
+        if (contact && !m_hasBossContact && m_debugSnakeCells.size() > 1)
+            m_debugSnakeCells.pop_back();
         if (contact != m_hasBossContact) {
             m_hasBossContact = contact;
             updateTitle();

@@ -107,7 +107,7 @@ void RollingBoss::update(float gameDeltaTime) {
             step = std::min(remaining, needed);
             const float travel = step >= needed ? m_remainingDistance : step * speed;
             m_gridPosition += sf::Vector2f(m_direction) * travel;
-            m_rotation = std::fmod(m_rotation + travel * 60.f, 360.f);
+            m_crawlDistance = std::fmod(m_crawlDistance + travel, 1.f);
             m_remainingDistance -= travel;
             if (step >= needed) {
                 m_gridPosition = {std::round(m_gridPosition.x), std::round(m_gridPosition.y)};
