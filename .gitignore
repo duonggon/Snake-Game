@@ -6,3 +6,5 @@ CMakeUserPresets.json
 *.exe
 
 /build-mingw*/
+
+/build-integrated/
