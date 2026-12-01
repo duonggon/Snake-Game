@@ -1,5 +1,6 @@
 #pragma once
 #include "GameState.h"
+#include "Config.h"
 #include "../Enemy/RollingBoss.h"
 #include <optional>
 #include "Direction.h"
@@ -28,6 +29,7 @@ private:
     bool m_hasBossContact = false;
     GameState m_state = GameState::SURVIVAL;
     GameState m_previousState = GameState::SURVIVAL;
+    int m_snakeLives = config::SNAKE_MAX_LIVES;
     int m_appleCount = 0;
     float m_gameTimeScale = 1.0f;
     float m_bossIncomingTimer = 0.0f;

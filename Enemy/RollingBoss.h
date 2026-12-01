@@ -10,6 +10,7 @@ namespace sf { class RenderTarget; }
 
 // Game chuyển tiếp các sự kiện cho Snake và Audio sau mỗi lần update.
 struct BossEvents {
+    bool hasWaveHitHead = false;
     bool hasSnakeContact = false;
     bool hasTeleported = false;
     bool hasStartedWarning = false;
@@ -38,6 +39,12 @@ private:
     bool teleport(const std::vector<sf::Vector2i>& snakeCells,
                   const std::vector<sf::Vector2i>& appleCells);
     void startWarning();
+    void advanceWave(float elapsed, sf::Vector2f from, sf::Vector2f to);
+    void checkWaveHit();
+    sf::Vector2i m_waveCenter{};
+    int m_waveRadius = 0; // 0 trong khi tích năng lượng.
+    float m_waveTimer = 0;
+    bool m_waveHasHit = false;
     std::vector<sf::Vector2i> m_snakeCells, m_appleCells;
     BossEvents m_events;
     sf::IntRect m_playableArea;
@@ -48,7 +55,6 @@ private:
     sf::Vector2i m_direction{};
     float m_warningElapsed = 0;
     float m_remainingDistance = 0;
-    float m_crawlDistance = 0; // Vị trí trong chu kỳ hai bước, tính bằng ô.
     float m_flashTime = 0;
     float m_teleportTime = 0;
 };

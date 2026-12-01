@@ -157,6 +157,14 @@ void Game::update(float realDeltaTime) {
         // Mỗi lần tiếp xúc chỉ mất một đốt đuôi; giữ đầu để rắn tiếp tục di chuyển.
         if (contact && !m_hasBossContact && m_debugSnakeCells.size() > 1)
             m_debugSnakeCells.pop_back();
+        if (m_boss->getEvents().hasWaveHitHead) {
+            --m_snakeLives;
+            if (m_snakeLives == 0) {
+                requestGameOver();
+                return;
+            }
+            updateTitle();
+        }
         if (contact != m_hasBossContact) {
             m_hasBossContact = contact;
             updateTitle();
@@ -326,6 +334,7 @@ void Game::reset() {
     m_hasBossContact = false;
     m_map.reset();
     resetDebugPlayer();
+    m_snakeLives = config::SNAKE_MAX_LIVES;
     m_appleCount = 0;
     m_gameTimeScale = 1.0f;
     m_bossIncomingTimer = 0.0f;
@@ -360,6 +369,7 @@ const Map& Game::getMap() const { return m_map; }
 
 void Game::updateTitle() {
     m_window.setTitle(std::string("Core Demo | ") + getStateName(m_state) +
+                      " | Lives: " + std::to_string(m_snakeLives) +
                       " | Apples: " + std::to_string(m_appleCount) +
                       " | Walls: " + std::to_string(m_map.getDestructibleWallCount()) +
                       (m_boss ? " | Boss HP: " + std::to_string(m_boss->getHealth()) + " | Click: test shot" : "") +

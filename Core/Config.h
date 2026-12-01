@@ -34,7 +34,10 @@ namespace config {
     inline constexpr int NORMAL_APPLE_ENERGY = 20;
     inline constexpr int ENERGY_APPLE_ENERGY = 60;
     inline constexpr int BOSS_MAX_HEALTH = 100;
-    inline constexpr int BOSS_SIZE = 2;
+    inline constexpr float WAVE_CHARGE_TIME = 5.f;
+    inline constexpr float WAVE_STEP_TIME = 0.25f;
+    inline constexpr int WAVE_MAX_RADIUS = 4;
+    inline constexpr int BOSS_SIZE = 3;
     inline constexpr int BOSS_TELEPORT_SAFE_RADIUS = 3;
     inline constexpr float BOSS_WARNING_DURATION = 0.8f;
     inline constexpr float BOSS_ENRAGED_WARNING_DURATION = 0.6f;

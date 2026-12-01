@@ -2,6 +2,9 @@
 #include "../Core/Config.h"
 #include <SFML/Graphics.hpp>
 #include <array>
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
 #include <string_view>
 
 void RollingBoss::render(sf::RenderWindow& window) const {
@@ -13,23 +16,41 @@ void RollingBoss::render(sf::RenderTarget& target, sf::Vector2f boardOrigin, flo
     const float radius = tileSize * config::BOSS_SIZE / 2.f;
     const auto center = boardOrigin + m_gridPosition * tileSize + sf::Vector2f{radius, radius};
 
-    using Frame = std::array<std::string_view, 8>;
-    // # là thân, o là mắt đen, dấu chấm để lộ nền sân.
-    static constexpr Frame legsOut{
-        "....####....", ".##########.", "############", "###oo##oo###",
-        "############", "...##..##...", "..##.##.##..", "##........##"
-    };
-    static constexpr Frame legsIn{
-        "....####....", ".##########.", "############", "###oo##oo###",
-        "############", "...##..##...", "....####....", "..##....##.."
-    };
-    const auto& frame = m_state == BossState::ROLLING && m_crawlDistance >= 0.5f
-                      ? legsIn : legsOut;
+    // Giáp xám (g), đường ghép đen (#), lõi đỏ (+) và nền trong suốt (.).
+    static constexpr std::array<std::string_view, 27> frame{{
+        ".........#######.........",
+        ".......##ggggggg##.......",
+        ".....##ggggggggggg##.....",
+        "....#ggggggggggggggg#....",
+        "...#ggggggggggggggggg#...",
+        "..#ggggggggggggggggggg#..",
+        "..#ggggggggggggggggggg#..",
+        ".#ggggggggggggggggggggg#.",
+        ".#ggggggggggggggggggggg#.",
+        "##ggggggggggggggggggggg##",
+        "#g#ggggggggggggggggggg#g#",
+        "#gg##ggggggggggggggg##gg#",
+        "#gggg##ggggg+ggggg##gggg#",
+        "#gggggg#ggg+++ggg#gggggg#",
+        "#ggggggg#ggg+ggg#ggggggg#",
+        "#gggggggg##ggg##gggggggg#",
+        "#gggggggggg###gggggggggg#",
+        "#ggggggg##gg#gg##ggggggg#",
+        ".#gggggg##gg#gg##gggggg#.",
+        ".#gggggggggg#gggggggggg#.",
+        "..#ggggggg#g#g#ggggggg#..",
+        "..#gggggg##g#g##gggggg#..",
+        "...#gggggggg#gggggggg#...",
+        "....#ggggg#g#g#ggggg#....",
+        ".....##ggggg#ggggg##.....",
+        ".......##ggg#ggg##.......",
+        ".........#######........."
+    }};
     const bool isFlashing = m_flashTime > 0 && static_cast<int>(m_flashTime * 24) % 2 == 0;
     const auto color = isFlashing ? sf::Color::White :
-                       (isEnraged() ? sf::Color{174, 22, 52} : sf::Color{245, 0, 209});
-    const float pixel = radius * 2.f / frame.front().size();
-    const auto origin = center - sf::Vector2f{radius, pixel * frame.size() / 2.f};
+                       (isEnraged() ? sf::Color{174, 22, 52} : sf::Color{110, 98, 99});
+    const float pixel = radius * 2.f / frame.size();
+    const auto origin = center - sf::Vector2f{pixel * frame.front().size() / 2.f, radius};
     sf::RectangleShape strip;
     for (std::size_t y = 0; y < frame.size(); ++y) {
         const auto row = frame[y];
@@ -40,9 +61,35 @@ void RollingBoss::render(sf::RenderTarget& target, sf::Vector2f boardOrigin, flo
             if (part == '.') continue;
             strip.setPosition(origin + sf::Vector2f{start * pixel, y * pixel});
             strip.setSize({(x - start) * pixel, pixel});
-            strip.setFillColor(part == 'o' ? sf::Color::Black : color);
+            if (part == '#') strip.setFillColor(sf::Color{14, 11, 13});
+            else if (part == '+') strip.setFillColor(sf::Color{238, 36, 43});
+            else strip.setFillColor(color);
             target.draw(strip);
         }
+    }
+
+    if (m_waveRadius > 0) {
+        sf::RectangleShape tile({tileSize - 1.f, tileSize - 1.f});
+        tile.setFillColor(sf::Color{96, 45, 220, 110});
+        tile.setOutlineColor(sf::Color{221, 187, 255});
+        tile.setOutlineThickness(-2.f);
+        for (int y = -m_waveRadius; y <= m_waveRadius; ++y) {
+            for (int x = -m_waveRadius; x <= m_waveRadius; ++x) {
+                if (std::max(std::abs(x), std::abs(y)) != m_waveRadius) continue;
+                const auto cell = m_waveCenter + sf::Vector2i{x, y};
+                if (!m_playableArea.contains(cell)) continue;
+                tile.setPosition(boardOrigin + sf::Vector2f(cell) * tileSize);
+                target.draw(tile);
+            }
+        }
+    } else {
+        // Lõi sáng dần để báo trước thời điểm phát sóng.
+        sf::CircleShape glow(pixel * (1.f + 2.f * m_waveTimer / config::WAVE_CHARGE_TIME));
+        glow.setOrigin({glow.getRadius(), glow.getRadius()});
+        glow.setPosition(center);
+        glow.setFillColor(sf::Color{225, 130, 255, static_cast<std::uint8_t>(
+            180.f * m_waveTimer / config::WAVE_CHARGE_TIME)});
+        target.draw(glow);
     }
 
     if (m_teleportTime > 0) {

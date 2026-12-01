@@ -77,6 +77,40 @@ void RollingBoss::setOccupiedCells(const std::vector<sf::Vector2i>& snakeCells,
     m_appleCells = appleCells;
 }
 
+void RollingBoss::checkWaveHit() {
+    if (m_waveRadius == 0 || m_waveHasHit || m_snakeCells.empty()) return;
+    const auto offset = m_snakeCells.front() - m_waveCenter;
+    if (std::max(std::abs(offset.x), std::abs(offset.y)) == m_waveRadius) {
+        m_waveHasHit = true;
+        m_events.hasWaveHitHead = true;
+    }
+}
+
+void RollingBoss::advanceWave(float elapsed, sf::Vector2f from, sf::Vector2f to) {
+    if (!m_hasPosition || elapsed <= 0) return;
+    checkWaveHit();
+    float remaining = elapsed;
+    while (remaining > 0) {
+        const float duration = m_waveRadius ? config::WAVE_STEP_TIME : config::WAVE_CHARGE_TIME;
+        const float needed = duration - m_waveTimer;
+        if (remaining < needed) {
+            m_waveTimer += remaining;
+            break;
+        }
+        remaining -= needed;
+        m_waveTimer = 0;
+        if (m_waveRadius == 0) {
+            // Giữ tâm tại ô chứa tâm Boss vào đúng thời điểm phát sóng.
+            const auto pos = from + (to - from) * (1.f - remaining / elapsed);
+            const float half = config::BOSS_SIZE / 2.f;
+            m_waveCenter = {int(std::floor(pos.x + half)), int(std::floor(pos.y + half))};
+            m_waveHasHit = false;
+        }
+        m_waveRadius = m_waveRadius == config::WAVE_MAX_RADIUS ? 0 : m_waveRadius + 1;
+        checkWaveHit();
+    }
+}
+
 void RollingBoss::update(float gameDeltaTime) {
     m_events = {};
     if (!isAlive() || !std::isfinite(gameDeltaTime) || gameDeltaTime <= 0) return;
@@ -86,6 +120,7 @@ void RollingBoss::update(float gameDeltaTime) {
             if (!teleport(m_snakeCells, m_appleCells)) {
                 for (auto cell : m_snakeCells)
                     if (occupiesCell(cell)) m_events.hasSnakeContact = true;
+                advanceWave(remaining, m_gridPosition, m_gridPosition);
                 m_flashTime = std::max(0.f, m_flashTime - remaining);
                 m_teleportTime = std::max(0.f, m_teleportTime - remaining);
                 break;
@@ -107,7 +142,6 @@ void RollingBoss::update(float gameDeltaTime) {
             step = std::min(remaining, needed);
             const float travel = step >= needed ? m_remainingDistance : step * speed;
             m_gridPosition += sf::Vector2f(m_direction) * travel;
-            m_crawlDistance = std::fmod(m_crawlDistance + travel, 1.f);
             m_remainingDistance -= travel;
             if (step >= needed) {
                 m_gridPosition = {std::round(m_gridPosition.x), std::round(m_gridPosition.y)};
@@ -118,6 +152,7 @@ void RollingBoss::update(float gameDeltaTime) {
             if (overlaps(previous, m_gridPosition, cell)) m_events.hasSnakeContact = true;
         m_flashTime = std::max(0.f, m_flashTime - step);
         m_teleportTime = std::max(0.f, m_teleportTime - step);
+        advanceWave(step, previous, m_gridPosition);
         remaining -= step;
     }
     return;
