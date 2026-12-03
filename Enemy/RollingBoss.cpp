@@ -23,7 +23,7 @@ bool overlaps(sf::Vector2f from, sf::Vector2f to, sf::Vector2i cell) {
 
 RollingBoss::RollingBoss(sf::IntRect playableArea, unsigned seed)
     : Boss(config::BOSS_MAX_HEALTH, config::BOSS_ENRAGED_THRESHOLD),
-      m_playableArea(playableArea), m_random(seed) {
+      m_dustRandom(seed ^ 0x9e3779b9u), m_playableArea(playableArea), m_random(seed) {
     if (playableArea.size.x < config::BOSS_SIZE || playableArea.size.y < config::BOSS_SIZE)
         throw std::invalid_argument("Boss does not fit inside playable area");
 }
@@ -117,11 +117,60 @@ void RollingBoss::advanceWave(float elapsed, sf::Vector2f from, sf::Vector2f to)
             const auto pos = from + (to - from) * (1.f - remaining / elapsed);
             const float half = config::BOSS_SIZE / 2.f;
             m_waveCenter = {int(std::floor(pos.x + half)), int(std::floor(pos.y + half))};
+            m_hasReleasedWave = true;
             m_waveHasHit = false;
         }
         m_waveRadius = m_waveRadius == config::WAVE_MAX_RADIUS ? 0 : m_waveRadius + 1;
         checkWaveHit();
     }
+}
+
+void RollingBoss::advanceDust(float elapsed) {
+    for (auto& particle : m_dust) {
+        particle.age += elapsed;
+        particle.position += particle.velocity * elapsed;
+    }
+    m_dust.erase(std::remove_if(m_dust.begin(), m_dust.end(), [](const DustParticle& particle) {
+        return particle.age >= particle.lifetime;
+    }), m_dust.end());
+}
+
+void RollingBoss::emitDustBurst() {
+    constexpr float halfSize = config::BOSS_SIZE / 2.f;
+    constexpr int particleCount = 10;
+    const auto center = m_gridPosition + sf::Vector2f{halfSize, halfSize};
+    const auto direction = sf::Vector2f(m_direction);
+    std::uniform_real_distribution<float> variation(0.f, 1.f);
+    m_dustDistance = 0.f;
+    for (int i = 0; i < particleCount; ++i) {
+        const float angle = (i + variation(m_dustRandom)) * (6.2831853f / particleCount);
+        const sf::Vector2f outward{std::cos(angle), std::sin(angle)};
+        const auto position = center + outward * (halfSize * 0.84f);
+        const auto velocity = outward * (0.55f + 0.5f * variation(m_dustRandom)) - direction * 0.35f;
+        m_dust.push_back({position, velocity, 0.15f + 0.12f * variation(m_dustRandom),
+                          0.f, 0.34f + 0.20f * variation(m_dustRandom)});
+    }
+}
+
+void RollingBoss::emitDustTrail(sf::Vector2f start, float travel) {
+    constexpr float spacing = 0.23f;
+    constexpr float halfSize = config::BOSS_SIZE / 2.f;
+    const auto direction = sf::Vector2f(m_direction);
+    const auto side = direction.perpendicular();
+    const auto startCenter = start + sf::Vector2f{halfSize, halfSize};
+    std::uniform_real_distribution<float> variation(0.f, 1.f);
+
+    // Rải hạt theo quãng đường để vệt bụi đều khi tốc độ khung hình thay đổi.
+    for (float offset = spacing - m_dustDistance; offset <= travel; offset += spacing) {
+        const auto rear = startCenter + direction * (offset - halfSize * 0.85f);
+        for (float sign : {-1.f, 1.f}) {
+            const auto position = rear + side * (sign * halfSize * (0.38f + 0.32f * variation(m_dustRandom)));
+            const auto velocity = -direction * 0.5f + side * (0.45f * sign);
+            m_dust.push_back({position, velocity, 0.13f + 0.12f * variation(m_dustRandom),
+                              0.f, 0.28f + 0.24f * variation(m_dustRandom)});
+        }
+    }
+    m_dustDistance = std::fmod(m_dustDistance + travel, spacing);
 }
 
 void RollingBoss::update(float gameDeltaTime) {
@@ -133,6 +182,7 @@ void RollingBoss::update(float gameDeltaTime) {
             if (!teleport(m_snakeCells, m_appleCells)) {
                 for (auto cell : m_snakeCells)
                     if (occupiesCell(cell)) m_events.hasSnakeContact = true;
+                advanceDust(remaining);
                 advanceWave(remaining, m_gridPosition, m_gridPosition);
                 m_flashTime = std::max(0.f, m_flashTime - remaining);
                 m_teleportTime = std::max(0.f, m_teleportTime - remaining);
@@ -148,14 +198,19 @@ void RollingBoss::update(float gameDeltaTime) {
             const float needed = std::max(0.f, duration - m_warningElapsed);
             step = std::min(remaining, needed);
             m_warningElapsed += step;
-            if (step >= needed) m_state = BossState::ROLLING;
+            advanceDust(step);
+            if (step >= needed) {
+                m_state = BossState::ROLLING;
+                if (m_remainingDistance > 0.f) emitDustBurst();
+            }
         } else {
             const float speed = isEnraged() ? config::BOSS_ENRAGED_SPEED : config::BOSS_SPEED;
             const float needed = m_remainingDistance / speed;
             step = std::min(remaining, needed);
             const float travel = step >= needed ? m_remainingDistance : step * speed;
+            advanceDust(step);
+            if (travel > 0.f) emitDustTrail(previous, travel);
             m_gridPosition += sf::Vector2f(m_direction) * travel;
-            m_rotation += travel * 180.f / 3.14159265f * (m_direction.x+m_direction.y);
             m_remainingDistance -= travel;
             if (step >= needed) {
                 m_gridPosition = {std::round(m_gridPosition.x), std::round(m_gridPosition.y)};

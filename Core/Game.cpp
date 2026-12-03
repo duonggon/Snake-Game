@@ -32,6 +32,7 @@ Game::Game(const std::filesystem::path& assets,bool debugBoss):
     for(const auto& path:{assets/"Fonts/game_font.ttf",std::filesystem::path("C:/Windows/Fonts/segoeui.ttf"),std::filesystem::path("C:/Windows/Fonts/arial.ttf"),std::filesystem::path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf")})
         if(std::filesystem::exists(path)&&m_font.openFromFile(path)){loaded=true;break;}
     if(!loaded)throw std::runtime_error("No UI font found. Install a system font or put game_font.ttf in Assets/Fonts.");
+    m_bossSkin = assets / "Textures/gravital.png";
     m_menu.loadTheme(assets);m_hud.loadTheme(assets);m_map.loadTheme(assets);
     const std::array<const char*,3> appleNames{"apple_red.png","apple_blue.png","apple_gold.png"};
     for(std::size_t i=0;i<appleNames.size();++i)m_appleArtReady[i]=ui::load(m_appleArt[i],assets/"Textures/World"/appleNames[i]);
@@ -143,6 +144,7 @@ void Game::update(float dt){
         const bool bossStage=m_state==GameState::BOSS_INCOMING;
         if(bossStage){
             m_boss=std::make_unique<RollingBoss>(sf::IntRect({1,1},{config::MAP_WIDTH-2,config::MAP_HEIGHT-2}));
+            m_boss->loadSkin(m_bossSkin);
             m_boss->setOccupiedCells(m_snake.getBody(),appleCells(),m_map.innerWalls());m_boss->update(0.001f);
         }
         m_state=GameState::PLAYING;m_audio.music(bossStage);return;
@@ -195,6 +197,7 @@ void Game::render(){
     const auto pixel=sf::Mouse::getPosition(m_window);
     if(m_state!=GameState::MAIN_MENU){
         m_window.setView(m_shake.applyToView(m_view));m_map.render(m_window);
+        if (m_boss) m_boss->renderWaveOnGround(m_window, config::gridToPixel({0, 0}), config::TILE_SIZE);
         renderApple();
         if(m_snake.canBlast()){
             auto h=m_snake.getHeadGridPos();sf::RectangleShape area({120,120});area.setOrigin({60,60});area.setPosition(m_map.gridToWorldCenter(h.x,h.y));area.setFillColor(sf::Color(230,240,100,18));area.setOutlineThickness(-2);area.setOutlineColor(sf::Color(220,245,110,120));m_window.draw(area);

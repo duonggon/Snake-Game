@@ -45,6 +45,7 @@ private:
     std::unique_ptr<Apple> m_apple;
     std::array<sf::Texture,3> m_appleArt;
     std::array<bool,3> m_appleArtReady{};
+    std::filesystem::path m_bossSkin;
     std::unique_ptr<RollingBoss> m_boss;
     CombatSystem m_combat;
     EffectManager m_effects;
