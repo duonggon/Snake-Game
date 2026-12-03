@@ -1,0 +1,57 @@
+Kiểm thử trên mock API SFML, không phải SFML 3 thật
+Syntax check with mock SFML: PASS
+PASS Initial map has border only
+PASS No early wall
+PASS Warning non-solid
+PASS First wall at 2.8s
+PASS Boss transition retains walls, stops spawning
+PASS Border cannot be destroyed
+PASS Recheck pending wall avoids apple
+PASS Wall cap 30
+PASS Snake begins with 3 lives and 3 segments
+PASS Reject reverse direction
+PASS Five red apples charge energy and count
+PASS Actual Snake+Combat energy, no segment loss
+PASS Boss grants three ammo
+PASS Blue apple caps ammo and charges blast in boss phase
+PASS Ammo consumption
+PASS Length cap
+PASS Collision costs one life and enables invincibility
+PASS Safe long snake respawn, unique cells
+PASS Invincibility prevents duplicate damage
+PASS Yellow restores life
+PASS Actual apple spawns at safe cell
+PASS Actual boss initializes at safe location
+PASS Boss avoids retained walls while rolling and teleporting
+PASS Boss enrages at 50 HP
+PASS Boss death state
+PASS Slow motion stays 5 percent
+[DAT] Man 1: Nhan Space khong bat che do ngam ban
+[DAT] Man 1: TimeScale luon giu nguyen 100%
+[DAT] Man 1: Click chuot khong ban dan va khong tru dan
+[DAT] E: Consume energy, retain snake length
+[DAT] E: Not enough energy
+[DAT] E: Destroy two destructible walls
+[DAT] E: Keep border and outside blast area
+[DAT] E: Destroy eight walls in 3x3
+[DAT] E: Ready immediately once recharged
+[DAT] VFX Gach vo: Sinh manh gach tai cho khi tuong vo
+[DAT] VFX Gach vo: Tai 0.45s manh gach van dang mo dan
+[DAT] VFX Gach vo: Bien mat hoan toan sau 0.5 giay
+[DAT] Man 2: Nhan Space bat che do ngam thanh cong
+[DAT] Man 2: Bat Slow Motion timeScale = 0.05f va thoi gian Toggle mac dinh = 10.0 giay
+[DAT] Man 2: Ban trung Boss gay dung 15 HP sat thuong va tru 1 vien dan
+[DAT] Man 2: Ban xong 1 vien la tu thoat ngam ngay va vao hoi chieu dung 5 giay
+[DAT] Man 2: Khoa Space trong thoi gian hoi chieu 5 giay
+[DAT] Man 2: Het 5 giay hoi chieu he thong san sang tro lai
+[DAT] Man 2: Click ngoai tam 5 o van ton 1 dan, vien dan dung dung tai ria 5 o va truot Boss o xa
+[DAT] ScreenShake: Lan 1 co thoi gian u1 = 1.50 giay
+[DAT] ScreenShake: Lan 2 tich luy cap so nhan = 1.50 + 0.45 = 1.95 giay
+[DAT] ScreenShake: Lan 3 tich luy cap so nhan = 2.085 giay
+[DAT] ScreenShake: Cong don nhieu lan van khoa cung o muc toi da 6/10
+[DAT] ScreenShake: Tong thoi gian cap so nhan hoi tu duoi 2.143 giay
+[DAT] SpawnRules: Qua 300 lan random, tao TUYET DOI KHONG xuat hien o mep va 4 goc ban do
+[DAT] SpawnRules: Tao luon xuat hien ngau nhien gan dau ran (trong pham vi 2..6 o)
+[DAT] SpawnRules: Chu ky sinh tuong 2.8/2/1.4/1 giay
+
+==> TAT CA BAI KIEM THU LOGIC DEU DAT 100%!
